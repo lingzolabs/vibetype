@@ -1,5 +1,6 @@
 {
   "_comment": "Default text-processing configuration for Vibetype backend. Users may place an override at ~/.config/vibetype/text-processing.json with only the fields they want to change.",
+  "enabled": false,
   "filler_removal": {
     "enabled": true,
     "chinese_fillers": ["嗯", "呃"],

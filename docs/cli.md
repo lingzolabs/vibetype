@@ -2,6 +2,10 @@
 
 `vibetype-cli` records from an ALSA input device, sends live WAV segments to `vibetype-backend`, waits for `vibetype.finalResult`, then inputs the final text. If no device is specified, it uses ALSA `default`.
 
+## Shared text-processing settings
+
+Run `vibetype-cli --settings` (or `vibetype-settings`) to open the GTK3 editor. Enhancements are opt-in; punctuation normalization and content protection remain enabled. Preview uses the backend without recording. Save, finish recording, then restart the backend manually. See [settings](settings.md).
+
 ## Start backend
 
 For protocol testing:

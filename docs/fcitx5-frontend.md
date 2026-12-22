@@ -2,6 +2,10 @@
 
 Vibetype 提供 Fcitx5 输入法插件，与 IBus 前端共享同一套后端 JSON-RPC 协议。
 
+## 文本处理设置
+
+在 Vibetype 配置页点击 **Text Processing (shared backend settings)** 的配置按钮，或运行 `vibetype-settings`。文本增强默认关闭；共用 GTK3 界面可启用规则、预览效果、编辑术语词典，保存后需结束录音并手动重启后端。自定义 socket 时可运行 `vibetype-settings --socket /path/to/socket` 连接预览。详见 [设置说明](settings.md)。
+
 ## Architecture
 
 ```

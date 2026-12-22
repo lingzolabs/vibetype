@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -51,6 +52,9 @@ struct ProtectedSpanConfig {
 };
 
 struct TextProcessorConfig {
+  // Enhancements are opt-in. Safe punctuation/spacing normalization and
+  // protected-span handling remain active regardless of this switch.
+  bool enabled = false;
   FillerConfig filler;
   RepeatConfig repeat;
   SelfRepairConfig self_repair;
@@ -64,6 +68,10 @@ struct TextProcessorConfig {
   // user_config_path: user override file (empty = use XDG default).
   static TextProcessorConfig Load(const std::string& builtin_data_dir = "",
                                   const std::string& user_config_path = "");
+
+  // Apply the same override semantics as user config loading, without file I/O.
+  // Invalid JSON / non-object roots return nullopt; the original is unchanged.
+  std::optional<TextProcessorConfig> WithOverrides(const std::string& json) const;
 
   // Return the default (built-in) configuration with no file I/O.
   static TextProcessorConfig Defaults();

@@ -60,7 +60,7 @@ target_compile_definitions(vibetype-backend PRIVATE
   VIBETYPE_SOURCE_DATA_DIR="${CMAKE_SOURCE_DIR}/data")
 target_link_libraries(vibetype-backend PRIVATE ${VIBETYPE_XTILS_TARGET} ggml)
 
-# ── text_processor unit tests (no xtils / ggml dependency) ───────────
+# ── text_processor tests (no ASR model / ggml dependency) ───────────
 find_package(Threads REQUIRED)
 enable_testing()
 add_executable(test_text_processor
@@ -74,6 +74,18 @@ target_compile_definitions(test_text_processor PRIVATE
   DATA_DIR="${CMAKE_SOURCE_DIR}/data")
 target_link_libraries(test_text_processor PRIVATE ${VIBETYPE_XTILS_TARGET} Threads::Threads)
 add_test(NAME text_processor COMMAND test_text_processor)
+set_tests_properties(text_processor PROPERTIES TIMEOUT 15)
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+  add_test(NAME settings COMMAND ${Python3_EXECUTABLE}
+           ${CMAKE_SOURCE_DIR}/tests/test_settings.py)
+  add_test(NAME settings_ui COMMAND ${Python3_EXECUTABLE}
+           ${CMAKE_SOURCE_DIR}/tests/test_settings_ui.py)
+  add_test(NAME text_preview COMMAND ${CMAKE_COMMAND} -E env
+           "VIBETYPE_TEST_BACKEND=$<TARGET_FILE:vibetype-backend>"
+           ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/test_text_preview.py)
+  set_tests_properties(settings settings_ui text_preview PROPERTIES TIMEOUT 30)
+endif()
 
 # Install data files (GNUInstallDirs already included at top)
 install(FILES data/text-processing.json data/computer_terms.json
@@ -126,7 +138,14 @@ function(vibetype_install_core component_name)
           DESTINATION ${CMAKE_INSTALL_BINDIR}
           RENAME vibetype-cli
           COMPONENT ${component_name})
-  install(FILES frontend/common/vibetype_client.py
+  install(PROGRAMS frontend/settings/vibetype_settings_app.py
+          DESTINATION ${CMAKE_INSTALL_BINDIR}
+          RENAME vibetype-settings
+          COMPONENT ${component_name})
+  install(FILES packaging/vibetype-settings.desktop
+          DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
+          COMPONENT ${component_name})
+  install(FILES frontend/common/vibetype_client.py frontend/common/vibetype_settings.py
           DESTINATION ${CMAKE_INSTALL_DATADIR}/vibetype/python
           COMPONENT ${component_name})
   install(FILES packaging/systemd/vibetype-backend.service
@@ -137,6 +156,7 @@ function(vibetype_install_core component_name)
             README.en.md
             docs/cli.md
             docs/install.md
+            docs/settings.md
             docs/vibetype-spec.md
           DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/vibetype
           COMPONENT ${component_name})
@@ -202,12 +222,15 @@ set(CPACK_DEBIAN_CLI_PACKAGE_DEPENDS "curl, python3, alsa-utils, xclip")
 set(CPACK_DEBIAN_CLI_PACKAGE_CONFLICTS "vibetype-ibus, vibetype-fcitx5")
 set(CPACK_DEBIAN_IBUS_PACKAGE_NAME "vibetype-ibus")
 set(CPACK_DEBIAN_IBUS_PACKAGE_DESCRIPTION "Local offline voice input for Linux (IBus frontend). ASR model (SenseVoice GGUF ~200MB) auto-downloads on first run.")
-set(CPACK_DEBIAN_IBUS_PACKAGE_DEPENDS "curl, python3, alsa-utils, xclip, python3-gi, gir1.2-ibus-1.0, ibus")
+set(CPACK_DEBIAN_IBUS_PACKAGE_DEPENDS "curl, python3, alsa-utils, xclip, python3-gi, gir1.2-gtk-3.0, gir1.2-ibus-1.0, ibus")
 set(CPACK_DEBIAN_IBUS_PACKAGE_CONFLICTS "vibetype, vibetype-fcitx5")
 set(CPACK_DEBIAN_FCITX5_PACKAGE_NAME "vibetype-fcitx5")
 set(CPACK_DEBIAN_FCITX5_PACKAGE_DESCRIPTION "Local offline voice input for Linux (Fcitx5 frontend). ASR model (SenseVoice GGUF ~200MB) auto-downloads on first run.")
-set(CPACK_DEBIAN_FCITX5_PACKAGE_DEPENDS "curl, alsa-utils, xclip, fcitx5")
+set(CPACK_DEBIAN_FCITX5_PACKAGE_DEPENDS "curl, python3, alsa-utils, xclip, fcitx5")
 set(CPACK_DEBIAN_FCITX5_PACKAGE_CONFLICTS "vibetype, vibetype-ibus")
+foreach(variant CLI IBUS FCITX5)
+  set(CPACK_DEBIAN_${variant}_PACKAGE_RECOMMENDS "python3-gi, gir1.2-gtk-3.0")
+endforeach()
 
 
 if(HAVE_RPMBUILD)
@@ -222,11 +245,14 @@ if(HAVE_RPMBUILD)
   set(CPACK_RPM_CLI_PACKAGE_CONFLICTS "vibetype-ibus, vibetype-fcitx5")
   set(CPACK_RPM_IBUS_PACKAGE_NAME "vibetype-ibus")
   set(CPACK_RPM_IBUS_PACKAGE_DESCRIPTION "Local offline voice input for Linux (IBus frontend). ASR model (SenseVoice GGUF ~200MB) auto-downloads on first run.")
-  set(CPACK_RPM_IBUS_PACKAGE_REQUIRES "curl, python3, alsa-utils, xclip, python3-gobject, ibus")
+  set(CPACK_RPM_IBUS_PACKAGE_REQUIRES "curl, python3, alsa-utils, xclip, python3-gobject, gtk3, ibus")
   set(CPACK_RPM_IBUS_PACKAGE_CONFLICTS "vibetype, vibetype-fcitx5")
   set(CPACK_RPM_FCITX5_PACKAGE_NAME "vibetype-fcitx5")
   set(CPACK_RPM_FCITX5_PACKAGE_DESCRIPTION "Local offline voice input for Linux (Fcitx5 frontend). ASR model (SenseVoice GGUF ~200MB) auto-downloads on first run.")
-  set(CPACK_RPM_FCITX5_PACKAGE_REQUIRES "curl, alsa-utils, xclip, fcitx5")
+  set(CPACK_RPM_FCITX5_PACKAGE_REQUIRES "curl, python3, alsa-utils, xclip, fcitx5")
   set(CPACK_RPM_FCITX5_PACKAGE_CONFLICTS "vibetype, vibetype-ibus")
+  foreach(variant CLI IBUS FCITX5)
+    set(CPACK_RPM_${variant}_PACKAGE_SUGGESTS "python3-gobject, gtk3")
+  endforeach()
 endif()
 include(CPack)

@@ -16,6 +16,7 @@ INSTALLED_COMMON_DIR = Path(__file__).resolve().parents[1] / "share" / "vibetype
 for path in (SOURCE_COMMON_DIR, INSTALLED_COMMON_DIR, Path("/usr/share/vibetype/python")):
     if path.exists():
         sys.path.insert(0, str(path))
+        break
 
 from vibetype_client import (  # noqa: E402
     VibetypeController,
@@ -169,6 +170,19 @@ def run_setup() -> int:
     hint.set_xalign(0)
     hint.set_line_wrap(True)
     outer.pack_start(hint, False, False, 0)
+
+    text_settings_button = Gtk.Button(label="Text processing settings… / 文本处理设置")
+    outer.pack_start(text_settings_button, False, False, 0)
+
+    def on_text_settings(_button) -> None:
+        try:
+            from vibetype_settings import show_settings
+            dialog = show_settings(socket_entry.get_text().strip() or default_socket_path(), window)
+            dialog.show_all()
+        except Exception as exc:
+            show_error(str(exc))
+
+    text_settings_button.connect("clicked", on_text_settings)
 
     buttons = Gtk.ButtonBox(orientation=Gtk.Orientation.HORIZONTAL)
     buttons.set_layout(Gtk.ButtonBoxStyle.END)

@@ -60,6 +60,7 @@ using vibetype::TextProcessorConfig;
 void TestNormalizationParity() {
   std::printf("\n[1] NormalizeTranscriptText parity (ProcessPartial)\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   // CJK text: half-width punctuation should be converted to full-width
@@ -107,6 +108,7 @@ void TestNormalizationParity() {
 void TestCjkSpacingParity() {
   std::printf("\n[1b] CJK spacing parity with master NormalizeTranscriptText\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   // CJK + space + URL: space between CJK and ASCII is dropped (master parity)
@@ -227,6 +229,7 @@ void TestCjkSpacingParity() {
 void TestUrlProtection() {
   std::printf("\n[2] URL protection in mixed CJK text\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   // KEY REGRESSION: URL dots must NOT become。 in CJK context.
@@ -265,6 +268,7 @@ void TestUrlProtection() {
 void TestEmailProtection() {
   std::printf("\n[3] Email protection\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   Expect("Email in CJK text preserved partial",
@@ -281,6 +285,7 @@ void TestEmailProtection() {
 void TestPathProtection() {
   std::printf("\n[4] Path protection (absolute, ~/, relative source)\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   Expect("Absolute path preserved in CJK",
@@ -305,6 +310,7 @@ void TestPathProtection() {
 void TestCliOptionProtection() {
   std::printf("\n[5] CLI option protection\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   Expect("--flag preserved in CJK",
@@ -321,6 +327,7 @@ void TestCliOptionProtection() {
 void TestVersionAndIpProtection() {
   std::printf("\n[6] Version and IP address protection\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   Expect("Version number preserved in CJK",
@@ -345,6 +352,7 @@ void TestVersionAndIpProtection() {
 void TestBacktickProtection() {
   std::printf("\n[7] Backtick code span protection\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   Expect("Backtick code preserved in CJK partial",
@@ -361,6 +369,7 @@ void TestBacktickProtection() {
 void TestTechIdentifierProtection() {
   std::printf("\n[8] Tech identifier (dot-containing) protection\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   // vibetype.finalResult etc.
@@ -378,6 +387,7 @@ void TestTechIdentifierProtection() {
 void TestFillerRemoval() {
   std::printf("\n[9] Filler removal (final only)\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   // Chinese fillers at sentence start
@@ -437,6 +447,7 @@ void TestFillerRemoval() {
 void TestRepeatRemoval() {
   std::printf("\n[10] Repeat/repetition removal (final only)\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   // CJK phrase repeats (2+ chars) — allowlist-driven, not all-CJK
@@ -501,6 +512,7 @@ void TestRepeatRemoval() {
   {
     auto cfg2 = TextProcessorConfig::Defaults();
     cfg2.repeat.cjk_allowlist.clear();
+    cfg2.enabled = true;
     TextProcessor tp2(cfg2);
     Expect("今天今天 preserved when cjk_allowlist is empty",
            tp2.ProcessFinal("今天今天开会"),
@@ -511,6 +523,7 @@ void TestRepeatRemoval() {
   {
     auto cfg3 = TextProcessorConfig::Defaults();
     cfg3.repeat.cjk_allowlist = {"开会"};
+    cfg3.enabled = true;
     TextProcessor tp3(cfg3);
     Expect("开会开会 de-duped with custom allowlist",
            tp3.ProcessFinal("开会开会开始"),
@@ -531,6 +544,7 @@ void TestRepeatRemoval() {
 void TestSelfRepair() {
   std::printf("\n[11] Self-repair / correction (final only)\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   // Chinese date correction
@@ -560,6 +574,7 @@ void TestAliasCorrection() {
   std::printf("\n[12] Alias correction (final only)\n");
   // Use defaults which include builtin dict
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   // Latin case-insensitive word boundary
@@ -597,6 +612,7 @@ void TestAliasCorrection() {
 void TestConservativeAlias() {
   std::printf("\n[12b] Task 6: 语音输入法 and VoiceType NOT aliased to Vibetype\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   // "语音输入法" is a common Chinese phrase for "voice input method".
@@ -629,6 +645,7 @@ void TestConservativeAlias() {
 void TestAliasNotInProtected() {
   std::printf("\n[13] Alias not applied inside protected spans\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   // URL contains "github.com" which should NOT be canonicalized to "GitHub.com"
@@ -652,6 +669,7 @@ void TestAliasNotInProtected() {
 void TestNoRegression() {
   std::printf("\n[14] Correct text does not degrade\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   Expect("Plain Chinese no-change",
@@ -686,6 +704,7 @@ void TestConfigApi() {
   ExpectTrue("URL protection on by default", cfg.protected_spans.url);
   ExpectTrue("Builtin aliases non-empty", !cfg.alias.entries.empty());
 
+  cfg.enabled = true;
   TextProcessor tp(cfg);
   // Config() accessor works
   ExpectTrue("Config() returns same enabled", tp.Config().filler.enabled);
@@ -709,6 +728,7 @@ void TestConfigLoading() {
 void TestMultilingual() {
   std::printf("\n[17] Multilingual mixed text\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   // Chinese + English + code: CJK spacing parity
@@ -734,6 +754,7 @@ void TestMultilingual() {
 void TestAliasNotCorruptingCliOption() {
   std::printf("\n[18] Alias must not modify CLI options (BLOCKER-1)\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   // --github-token contains "github" which is an alias for "GitHub".
@@ -762,6 +783,7 @@ void TestAliasNotCorruptingCliOption() {
 void TestUnicodeIriProtection() {
   std::printf("\n[19] Unicode IRI / path protection (BLOCKER-2)\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   // Full Unicode IRI: IDN host + Unicode path — must be protected verbatim;
@@ -849,6 +871,7 @@ void TestConfigEdgeCases() {
         R"({"filler_removal":{"enabled":true}})");
     auto cfg = TextProcessorConfig::Load(data_dir, tmp);
     ExpectTrue("aliases key absent: builtins preserved", !cfg.alias.entries.empty());
+    cfg.enabled = true;
     TextProcessor tp(cfg);
     Expect("aliases key absent: github still corrected",
            tp.ProcessFinal("push to github"),
@@ -861,6 +884,7 @@ void TestConfigEdgeCases() {
     const std::string tmp = WriteTempFile(R"({"aliases":[]})");
     auto cfg = TextProcessorConfig::Load(data_dir, tmp);
     ExpectTrue("explicit aliases:[]: entries cleared", cfg.alias.entries.empty());
+    cfg.enabled = true;
     TextProcessor tp(cfg);
     Expect("explicit aliases:[]: github NOT corrected",
            tp.ProcessFinal("push to github"),
@@ -875,6 +899,7 @@ void TestConfigEdgeCases() {
     const std::string tmp = WriteTempFile(
         R"({"aliases":[{"canonical":"MyGitHub","aliases":["github"]}]})");
     auto cfg = TextProcessorConfig::Load(data_dir, tmp);
+    cfg.enabled = true;
     TextProcessor tp(cfg);
     Expect("conflict: user canonical wins for same alias",
            tp.ProcessFinal("push to github"),
@@ -888,6 +913,7 @@ void TestConfigEdgeCases() {
     const std::string tmp = WriteTempFile(
         R"({"aliases":[{"canonical":"GitHub","aliases":["githubb"]}]})");
     auto cfg = TextProcessorConfig::Load(data_dir, tmp);
+    cfg.enabled = true;
     TextProcessor tp(cfg);
     // User alias "githubb" should map to GitHub
     Expect("user alias githubb -> GitHub",
@@ -926,6 +952,7 @@ void TestBuiltinInvalidJson() {
     ExpectTrue("invalid builtin tp json: repeat still enabled", cfg.repeat.enabled);
     ExpectTrue("invalid builtin tp json: aliases from computer_terms",
                !cfg.alias.entries.empty());
+    cfg.enabled = true;
     TextProcessor tp(cfg);
     Expect("invalid builtin tp json: github corrected",
            tp.ProcessFinal("push to github"),
@@ -946,6 +973,7 @@ void TestBuiltinInvalidJson() {
     auto cfg2 = TextProcessorConfig::Load(td, "/nonexistent/x");
     ExpectTrue("invalid builtin terms json: builtin alias defaults used",
                !cfg2.alias.entries.empty());
+    cfg2.enabled = true;
     TextProcessor tp2(cfg2);
     Expect("invalid builtin terms json: github corrected via builtin defaults",
            tp2.ProcessFinal("push to github"),
@@ -962,6 +990,7 @@ void TestBuiltinInvalidJson() {
 void TestFillerBeforeUrl() {
   std::printf("\n[21] Filler before URL / v-prefix version (BLOCKER-5)\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   // 嗯，<URL> — filler 嗯 should be removed; comma should go with it, no residual comma
@@ -991,6 +1020,7 @@ void TestFillerBeforeUrl() {
 void TestUtf8DecoderRobustness() {
   std::printf("\n[22] UTF-8 decoder robustness (Issue-6)\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   // A 2-byte lead without continuation: 0xC0 followed by ASCII 'A'
@@ -1025,6 +1055,7 @@ void TestUtf8DecoderRobustness() {
 void TestProtectedSpanAdjacentPunct() {
   std::printf("\n[23] Adjacent punctuation to protected spans\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   // Email followed by sentence-end comma/period: space before email is dropped
@@ -1058,6 +1089,7 @@ void TestProtectedSpanAdjacentPunct() {
 void TestUrlAdjacentPunct() {
   std::printf("\n[23b] Task 8: URL adjacent sentence-end punctuation\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   // ASCII period after URL in CJK sentence: space dropped, period outside URL -> 。
@@ -1086,6 +1118,7 @@ void TestUrlAdjacentPunct() {
 void TestAliasNotInAllProtected() {
   std::printf("\n[24] Alias not in email/path/backtick/CLI option\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   // Email local part that matches an alias
@@ -1119,6 +1152,7 @@ void TestAliasNotInAllProtected() {
 void TestNoOverAggression() {
   std::printf("\n[25] No over-aggressive rules\n");
   auto cfg = TextProcessorConfig::Defaults();
+  cfg.enabled = true;
   TextProcessor tp(cfg);
 
   // A sentence where every word happens to contain an alias substring
@@ -1160,7 +1194,9 @@ void TestFindDataDir() {
 
 void TestReviewRegressions() {
   std::printf("\n[27] Review regressions: protection, URL boundaries, English cleanup\n");
-  TextProcessor tp(TextProcessorConfig::Defaults());
+  auto enabled_cfg = TextProcessorConfig::Defaults();
+  enabled_cfg.enabled = true;
+  TextProcessor tp(enabled_cfg);
   Expect("filler deletion keeps shifted backtick content intact",
          tp.ProcessFinal("嗯，`x，嗯，y`"), "`x，嗯，y`");
   Expect("multiple filler deletions keep shifted code intact",
@@ -1196,6 +1232,7 @@ void TestEmptyFillerEntries() {
       R"({"filler_removal":{"chinese_fillers":["","嗯"],"english_fillers":["","um"]}})");
   ExpectTrue("empty filler config written", !path.empty());
   auto cfg = TextProcessorConfig::Load("", path);
+  cfg.enabled = true;
   ::unlink(path.c_str());
   ExpectTrue("empty Chinese filler filtered when loading config",
              cfg.filler.chinese_fillers == std::vector<std::string>{"嗯"});
@@ -1213,7 +1250,46 @@ void TestEmptyFillerEntries() {
          TextProcessor(cfg).ProcessFinal("a`x`"), "a`x`");
 }
 
+void TestOptInEnhancements() {
+  std::printf("\n[29] Text enhancements require explicit opt-in\n");
+  auto cfg = TextProcessorConfig::Defaults();
+  const std::string text = "嗯，今天今天用github。";
+  Expect("default final retains fillers, repeats and original alias spelling",
+         TextProcessor(cfg).ProcessFinal(text), text);
+  Expect("default final still normalizes punctuation and protects URLs",
+         TextProcessor(cfg).ProcessFinal("访问 https://example.com, 好的"),
+         "访问https://example.com，好的");
+  const auto on = WriteTempFile(R"({"enabled":true})");
+  const auto off = WriteTempFile(R"({"enabled":false,"filler_removal":{"enabled":true}})");
+  Expect("explicit opt-in enables enhancements",
+         TextProcessor(TextProcessorConfig::Load("", on)).ProcessFinal(text),
+         "今天用GitHub。");
+  Expect("master off overrides individual enabled switches",
+         TextProcessor(TextProcessorConfig::Load("", off)).ProcessFinal(text), text);
+  Expect("shipped config also defaults to enhancement off",
+         TextProcessor(TextProcessorConfig::Load(DATA_DIR, "/dev/null")).ProcessFinal(text), text);
+  ::unlink(on.c_str());
+  ::unlink(off.c_str());
+}
+
+void TestPreviewOverrides() {
+  const auto base = TextProcessorConfig::Defaults();
+  const auto enabled = base.WithOverrides(R"({"enabled":true,"aliases":[]})");
+  ExpectTrue("preview override can enable enhancements", enabled && enabled->enabled);
+  ExpectTrue("preview override can clear aliases", enabled && enabled->alias.entries.empty());
+  ExpectTrue("preview override leaves base config unchanged",
+             !base.enabled && !base.alias.entries.empty());
+  ExpectTrue("preview override rejects nonobject JSON", !base.WithOverrides("[]"));
+  ExpectTrue("preview override rejects malformed JSON", !base.WithOverrides("{bad"));
+  const auto oversized = base.WithOverrides(
+      R"({"repeat_removal":{"min_phrase_chars":4294967295}})");
+  ExpectTrue("out-of-range phrase length cannot overflow to a negative int",
+             oversized && oversized->repeat.min_phrase_chars == 2);
+}
+
 int main() {
+  TestPreviewOverrides();
+  TestOptInEnhancements();
   TestReviewRegressions();
   TestEmptyFillerEntries();
   std::printf("=== Vibetype TextProcessor Tests ===\n");

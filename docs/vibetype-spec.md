@@ -226,6 +226,24 @@ Result:
 }
 ```
 
+### 6.7 `vibetype.previewText`
+
+仅用于设置界面的文本处理预览；不要求模型就绪，不创建 session、不发送识别通知、不修改配置或运行中的处理器。`hello.features` 中以 `text_preview` 声明支持。
+
+Request params:
+
+```json
+{
+  "text": "嗯，今天今天用github。",
+  "config": {"enabled": true}
+}
+```
+
+- `text` 必须是字符串，最多 16384 UTF-8 字节。
+- `config` 可选；省略时使用后端当前配置。提供时必须为对象，最多 65536 序列化 JSON 字节，作为完整候选用户层覆盖启动时的内置配置，不叠加当前用户配置。
+- 配置字段的解析与用户配置相同；未知字段及已知字段的不支持类型会被忽略。`text` / `config` 本身类型错误或超出长度限制返回 JSON-RPC `-32602`。
+- 配置不会被保存；返回 `{"text":"今天用GitHub。","enabled":true}`。
+
 ## 7. Server Notifications
 
 ### 7.1 `vibetype.partialResult`
@@ -374,6 +392,8 @@ Notification params:
 
 #### ProcessFinal（final result 专用）
 
+总开关 `enabled` **默认 false**。关闭时只运行受保护片段检测和标点/空格规范化；填充词清理、去重、改口修复、术语纠正仅在总开关开启且对应子项开启时执行。各子项默认 true，方便一次启用或单独关闭。
+
 ```text
 原文
   → 受保护片段检测（URL/email/path/CLI option/version/backtick/tech-id）
@@ -411,6 +431,7 @@ Notification params:
 
 ```json
 {
+  "enabled": true,
   "filler_removal": {
     "chinese_fillers": ["嗯", "呃"]
   },
@@ -430,6 +451,10 @@ Notification params:
 显式空数组会清空对应用户层能力，例如 `"aliases": []` 关闭全部内置 alias；也可使用各 section 的 `enabled: false` 总体关闭。填充词及去重白名单中的空字符串会被忽略。
 
 填充词清理会一并删除紧随其后的逗号及空格（如 `um, hello → hello`），但不会跨越受保护片段；连续的白名单英文重复词会保留首次出现的大小写（如 `The the the cat → The cat`）。
+
+#### 共用设置界面
+
+`vibetype-settings` 提供总开关、四项子开关、后端效果预览和自定义术语词典；CLI `--settings`、IBus setup 和 Fcitx5 ExternalOption 均可进入同一界面。界面保留未编辑的高级配置及未知字段，原子保存用户 JSON；无效文件不会被静默覆盖。保存后提示用户结束录音并手动重启后端，不自动中断会话。详见 [settings.md](settings.md)。
 
 ### 10.5 Extension Point
 

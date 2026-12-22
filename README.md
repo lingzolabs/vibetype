@@ -13,7 +13,7 @@ Vibetype 是一个面向 Linux 的语音输入法项目，核心目标是：**�
 - **速度快，准确率好**：SenseVoiceSmall GGUF benchmark 参考数据约 **20× real-time** CPU 推理，Q8 runtime 普通话 **8.17% CER**。
 - **多语言混合识别**：支持中文、英文、粤语、日语、韩语。
 - **适合中英混说**：后端会统一做标点清理和确定性文本后处理；含中日韩文字时优先使用全角标点，纯英文等场景使用半角标点。
-- **确定性文本处理**：不依赖 LLM，在后端统一完成 URL/邮箱/路径/版本号/代码片段保护、口语填充词清理、相邻重复短语去重、高置信改口修复、专有名词别名纠正（GitHub/JSON-RPC/Kubernetes 等）。
+- **可选文本增强**：不依赖 LLM，默认关闭，可通过共用设置界面启用填充词清理、白名单去重、明确改口修复及术语纠正；URL/邮箱/路径/代码保护始终默认启用。
 - **后端与前端解耦**：后端通过 Unix Socket + JSON-RPC 对外服务，使用 `xtils::IpcServer` 实现。
 - **拆分包**：
   - `vibetype`：后端 + CLI + 共享 Python 代码 + systemd user service。
@@ -161,12 +161,19 @@ Vibetype 后端内置确定性文本处理流水线，不依赖 LLM，保证 CLI
 - URL/邮箱/文件路径/版本号/内联代码/技术标识符内部逐字符保持不变
 
 ### final（最终提交）
+
+默认只执行前两步；后四项增强需显式启用总开关（`"enabled": true`）。
+
 1. 受保护片段检测（URL、邮箱、文件路径、CLI 选项、版本号、反引号代码、含点技术标识符）
 2. 标点规范化（不修改受保护片段）
 3. 口语填充词清理：句首或标点边界的“嗯”/“呃”/“um”/“uh”
 4. 配置白名单内的相邻重复去重，例如“今天今天”“然后然后”和“the the”；不对白名单外的叠词做猜测
 5. 高置信日期/数字/版本模式改口：“周四，不对，周五” → “周五”
 6. 专有名词别名纠正：最长匹配优先、Latin 词边界、CJK 连续匹配，受保护片段内不替换
+
+### 图形设置
+
+运行 `vibetype-settings` 或 `vibetype-cli --settings`。也可从 IBus 设置窗口、Fcitx5 的 Text Processing 配置按钮打开。支持总开关、子选项、效果预览和自定义术语词典；保存后需结束录音并手动重启后端。详见 [设置说明](docs/settings.md)。
 
 ### 配置分层
 - 内置配置：`data/text-processing.json` + `data/computer_terms.json`
@@ -184,6 +191,7 @@ Vibetype 后端内置确定性文本处理流水线，不依赖 LLM，保证 CLI
 - `vibetype.finishSession`
 - `vibetype.cancelSession`
 - `vibetype.modelStatus`
+- `vibetype.previewText`（设置界面预览，不创建识别会话）
 
 通知：
 

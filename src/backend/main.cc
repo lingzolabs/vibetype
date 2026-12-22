@@ -372,10 +372,12 @@ class BackendService {
   BackendService(xtils::IpcServer& server, vibetype::SenseVoiceEngine& engine,
                  ModelManager* model_manager, bool fake_asr,
                  std::string fake_text, int threads,
-                 vibetype::TextProcessor text_processor)
+                 vibetype::TextProcessor text_processor,
+                 vibetype::TextProcessorConfig preview_defaults)
       : server_(server), engine_(engine), model_manager_(model_manager),
         fake_asr_(fake_asr), fake_text_(std::move(fake_text)), threads_(threads),
-        text_processor_(std::move(text_processor)) {}
+        text_processor_(std::move(text_processor)),
+        preview_defaults_(std::move(preview_defaults)) {}
 
   void RegisterMethods() {
     server_.Register("vibetype.hello", [this](const xtils::Json& params) { return Hello(params); });
@@ -384,6 +386,7 @@ class BackendService {
     server_.Register("vibetype.finishSession", [this](const xtils::Json& params) { return FinishSession(params); });
     server_.Register("vibetype.cancelSession", [this](const xtils::Json& params) { return CancelSession(params); });
     server_.Register("vibetype.modelStatus", [this](const xtils::Json& params) { return ModelStatus(params); });
+    server_.Register("vibetype.previewText", [this](const xtils::Json& params) { return PreviewText(params); });
   }
 
  private:
@@ -391,9 +394,30 @@ class BackendService {
     xtils::Json result = xtils::Json::object();
     result["protocol_version"] = 1;
     result["backend"] = "vibetype-backend";
-    result["features"] = JsonArray(fake_asr_ ? std::vector<std::string>{"segment_asr", "partial_result", "final_result", "fake_asr"}
-                                             : std::vector<std::string>{"segment_asr", "partial_result", "final_result", "sensevoice_asr", "model_status"});
+    result["features"] = JsonArray(fake_asr_ ? std::vector<std::string>{"segment_asr", "partial_result", "final_result", "fake_asr", "text_preview"}
+                                             : std::vector<std::string>{"segment_asr", "partial_result", "final_result", "sensevoice_asr", "model_status", "text_preview"});
     result["model"] = fake_asr_ ? FakeModelStatus() : model_manager_->StatusJson();
+    return result;
+  }
+
+  xtils::Result<xtils::Json> PreviewText(const xtils::Json& params) {
+    const auto text = params.get_string("text");
+    if (!text || text->size() > 16384)
+      return InvalidParams("text must be a string of at most 16384 UTF-8 bytes");
+    auto cfg = text_processor_.Config();
+    if (const auto* overrides = params.find("config")) {
+      if (!overrides->is_object()) return InvalidParams("config must be an object");
+      const auto json = overrides->dump();
+      if (json.size() > 65536) return InvalidParams("config exceeds 65536 bytes");
+      // Candidate config replaces the user layer, not the running settings.
+      auto candidate = preview_defaults_.WithOverrides(json);
+      if (!candidate) return InvalidParams("invalid preview config");
+      cfg = std::move(*candidate);
+    }
+    const vibetype::TextProcessor preview(std::move(cfg));
+    xtils::Json result = xtils::Json::object();
+    result["text"] = preview.ProcessFinal(*text);
+    result["enabled"] = preview.Config().enabled;
     return result;
   }
 
@@ -606,6 +630,7 @@ class BackendService {
   std::string fake_text_;
   int threads_ = 8;
   vibetype::TextProcessor text_processor_;
+  const vibetype::TextProcessorConfig preview_defaults_;
   std::mutex mu_;
   std::mutex engine_mu_;
   uint64_t next_session_generation_ = 0;
@@ -695,8 +720,9 @@ int main(int argc, char** argv) {
   LogI("text processor loaded with %zu alias entries (data dir: %s)",
        text_processor.Config().alias.entries.size(), tp_data_dir.c_str());
 
+  auto preview_defaults = vibetype::TextProcessorConfig::Load(tp_data_dir, "/dev/null");
   BackendService service(server, engine, model_manager.get(), fake_asr, fake_text, threads,
-                         std::move(text_processor));
+                         std::move(text_processor), std::move(preview_defaults));
   service.RegisterMethods();
 
   xtils::system::SignalHandler::Initialize([&server] { server.Stop(); });

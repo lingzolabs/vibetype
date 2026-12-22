@@ -47,7 +47,10 @@ FCITX_CONFIGURATION(VibetypeConfig,
                          this, "SocketPath", "Backend Socket Path", ""};
                      Option<std::string> audioDevice{
                          this, "AudioDevice", "ALSA Audio Device",
-                         "default"};);
+                         "default"};
+                     ExternalOption textProcessing{
+                         this, "TextProcessing", "Text Processing (shared backend settings)",
+                         "vibetype-settings"};);
 
 // ── Engine ──────────────────────────────────────────────────────────
 

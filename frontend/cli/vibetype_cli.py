@@ -24,6 +24,7 @@ INSTALLED_COMMON_DIR = Path(__file__).resolve().parents[1] / "share" / "vibetype
 for path in (SOURCE_COMMON_DIR, INSTALLED_COMMON_DIR, Path("/usr/share/vibetype/python")):
     if path.exists():
         sys.path.insert(0, str(path))
+        break
 
 from vibetype_client import VibetypeController, default_socket_path  # noqa: E402
 
@@ -384,6 +385,7 @@ class CliApp:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--socket", default=default_socket_path())
+    parser.add_argument("--settings", action="store_true", help="Open shared text-processing settings (GTK3)")
     parser.add_argument("--segment-seconds", type=int, default=5, help="Live segment duration sent to backend")
     parser.add_argument("--audio-device", default="default", help="ALSA capture device for arecord -D (default: default; examples: hw:1,0, plughw:1,0)")
     parser.add_argument("--list-audio-devices", action="store_true", help="List ALSA capture devices and exit")
@@ -402,6 +404,10 @@ def main() -> int:
     parser.add_argument("--print-final", action="store_true", help="Also print final text to stderr")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args()
+
+    if args.settings:
+        from vibetype_settings import run_settings
+        return run_settings(args.socket)
 
     if args.list_audio_devices:
         return list_audio_devices()

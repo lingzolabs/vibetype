@@ -8,6 +8,7 @@
 #include <cctype>
 #include <cstring>
 #include <fstream>
+#include <limits>
 #include <optional>
 #include <sstream>
 #include <unordered_set>
@@ -1403,6 +1404,8 @@ static std::vector<AliasEntry> ParseAliasJson(const xtils::Json& doc) {
 // Only explicitly present fields are modified (conservative layering).
 static void ApplyTextProcessingJson(const xtils::Json& doc, TextProcessorConfig& cfg) {
   if (!doc.is_object()) return;
+  if (const auto* enabled = doc.find("enabled"); enabled && enabled->is_bool())
+    cfg.enabled = enabled->as_bool();
 
   auto ApplyBoolField = [&](const std::string& section, const std::string& key,
                              bool& target) {
@@ -1429,7 +1432,8 @@ static void ApplyTextProcessingJson(const xtils::Json& doc, TextProcessorConfig&
     const xtils::Json* sec = doc.find("repeat_removal");
     if (sec && sec->is_object()) {
       const xtils::Json* val = sec->find("min_phrase_chars");
-      if (val && val->is_integer() && val->as_integer() > 0)
+      if (val && val->is_integer() && val->as_integer() > 0 &&
+          val->as_integer() <= std::numeric_limits<int>::max())
         cfg.repeat.min_phrase_chars = static_cast<int>(val->as_integer());
     }
   }
@@ -1553,53 +1557,42 @@ TextProcessorConfig TextProcessorConfig::Load(const std::string& builtin_data_di
   if (!user_path.empty()) {
     const std::string user_content = ReadFile(user_path);
     if (!user_content.empty()) {
-      auto user_doc = xtils::Json::parse(user_content);
-      if (!user_doc || !user_doc->is_object()) {
+      if (auto updated = cfg.WithOverrides(user_content)) {
+        cfg = std::move(*updated);
+        TP_LOGI("applied user config overrides from %s", user_path.c_str());
+      } else {
         TP_LOGE("invalid JSON in user config %s — ignoring entire file",
                 user_path.c_str());
-      } else {
-        // Apply switches (conservative: only explicitly present fields override)
-        ApplyTextProcessingJson(*user_doc, cfg);
-        TP_LOGI("applied user config overrides from %s", user_path.c_str());
-
-        // Merge user alias entries based on presence of "aliases" key:
-        // - key absent: keep builtin entries unchanged
-        // - key present, empty array: clear all entries (user explicitly wants none)
-        // - key present, non-empty: user entries prepend (shadowing builtins), deduplicate
-        const xtils::Json* aliases_key = user_doc->find("aliases");
-        if (aliases_key != nullptr) {
-          if (!aliases_key->is_array()) {
-            TP_LOGW("user config %s: 'aliases' is not an array — ignoring aliases key",
-                    user_path.c_str());
-          } else {
-            auto user_entries = ParseAliasJson(*user_doc);
-            if (user_entries.empty()) {
-              // Explicit []: clear all entries
-              cfg.alias.entries.clear();
-              TP_LOGI("user config %s: explicit empty aliases — cleared all entries",
-                      user_path.c_str());
-            } else {
-              // user entries first; append builtin entries that don't conflict
-              // (same canonical already covered by a user entry)
-              std::unordered_set<std::string> user_canonicals;
-              for (const auto& ue : user_entries) {
-                user_canonicals.insert(ue.canonical);
-              }
-              std::vector<AliasEntry> merged = user_entries;
-              for (auto& e : cfg.alias.entries) {
-                if (user_canonicals.find(e.canonical) == user_canonicals.end())
-                  merged.push_back(std::move(e));
-              }
-              cfg.alias.entries = std::move(merged);
-              TP_LOGI("merged %zu user alias entries from %s",
-                      user_entries.size(), user_path.c_str());
-            }
-          }
-        }
       }
     }
   }
 
+  return cfg;
+}
+
+std::optional<TextProcessorConfig> TextProcessorConfig::WithOverrides(
+    const std::string& json) const {
+  const auto doc = xtils::Json::parse(json);
+  if (!doc || !doc->is_object()) return std::nullopt;
+  TextProcessorConfig cfg = *this;
+  ApplyTextProcessingJson(*doc, cfg);
+  const auto* aliases = doc->find("aliases");
+  if (!aliases) return cfg;
+  if (!aliases->is_array()) {
+    TP_LOGW("'aliases' is not an array — ignoring aliases key");
+    return cfg;
+  }
+  auto entries = ParseAliasJson(*doc);
+  if (entries.empty()) {
+    cfg.alias.entries.clear();
+    return cfg;
+  }
+  std::unordered_set<std::string> canonicals;
+  for (const auto& entry : entries) canonicals.insert(entry.canonical);
+  for (const auto& entry : cfg.alias.entries) {
+    if (!canonicals.count(entry.canonical)) entries.push_back(entry);
+  }
+  cfg.alias.entries = std::move(entries);
   return cfg;
 }
 
@@ -1627,6 +1620,8 @@ std::string TextProcessor::ProcessFinal(const std::string& text) const {
     const auto spans0 = FindProtectedSpansImpl(cfg_.protected_spans, text);
     result = NormalizeWithProtection(text, spans0);
   }
+
+  if (!cfg_.enabled) return result;
 
   if (cfg_.filler.enabled) {
     const auto spans1 = FindProtectedSpansImpl(cfg_.protected_spans, result);

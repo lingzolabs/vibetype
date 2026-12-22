@@ -1,5 +1,9 @@
 # IBus Frontend
 
+## Shared text-processing settings
+
+Open `vibetype-ibus --setup` and click **Text processing settings / 文本处理设置**. This opens the same editor as `vibetype-settings`; changes apply to CLI, IBus, and Fcitx5 after a backend restart. Enhancements are disabled by default. See [settings](settings.md).
+
 ## Configuration
 
 IBus frontend settings are stored in:

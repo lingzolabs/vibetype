@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Vibetype Settings
+Name[zh_CN]=Vibetype 设置
+Comment=Configure optional voice transcript enhancements
+Comment[zh_CN]=配置可选的语音文本增强功能
+Exec=vibetype-settings
+Icon=preferences-system
+Terminal=false
+Categories=Settings;
