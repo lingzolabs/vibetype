@@ -1,0 +1,81 @@
+frontend/settings/vibetype_settings_app.py
+  s_80d514cd90eacb::t_c020fc37d80516 1-13,15-27
+  s_80d514cd90eacb::t_36b8ed711313cc 14
+src/backend/main.cc
+  s_80d514cd90eacb::t_ec572d1b4fd40b 413-415
+  s_80d514cd90eacb::t_2d09d3cf18fad2 375-376,379-380,389,397-398,403-412,416-423,633,723,725
+README.md
+  s_80d514cd90eacb::t_9b029af901f139 16,164-166,174-177,194
+src/backend/text_processor.cc
+  s_80d514cd90eacb::t_b58bffe2b55723 11,1435-1436
+  s_80d514cd90eacb::t_d8af0113cdf3f3 1407-1408,1624
+  s_80d514cd90eacb::t_7f49b8428ae095 1560-1563,1573-1595
+  s_80d514cd90eacb::t_d5ae34552f9790 1596-1598
+  s_80d514cd90eacb::t_8d9cea172ecf78 1625
+tests/test_text_processor.cc
+  s_80d514cd90eacb::t_e7122fc473c982 1270
+  s_80d514cd90eacb::t_5d0b11349c60ad 63,111,232,271,288,313,330,355,372,390,450,515,526,547,577,615,648,672,707,731,757,786,874,887,902,916,955,976,993,1023,1058,1092,1121,1155,1197-1199,1235
+  s_80d514cd90eacb::t_f4a46de3502932 1253-1269,1271-1274,1292
+  s_80d514cd90eacb::t_9a083347375965 1275-1289,1291
+docs/settings.md
+  s_80d514cd90eacb::t_b46c6a1bee477c 1-65
+tests/test_settings_ui.py
+  s_80d514cd90eacb::t_3f6ba7cb44ff08 1-95
+CMakeLists.txt
+  s_80d514cd90eacb::t_b470b13d640736 63,77-81,84-86,88,141-148,225,229,231-233,248,252,254-256
+  s_80d514cd90eacb::t_564a1bb2cf8d06 82-83,87,159
+frontend/ibus/vibetype_ibus.py
+  s_80d514cd90eacb::t_1dc034c4cdf29f 19
+  s_80d514cd90eacb::t_55eddb557fee99 174-186
+packaging/vibetype-settings.desktop
+  s_80d514cd90eacb::t_c5745612ad47fa 1-9
+  s_80d514cd90eacb::t_48cde595efd9bf 10
+src/backend/text_processor.h
+  s_80d514cd90eacb::t_907974e358d1c6 4,72-74
+  s_80d514cd90eacb::t_68f987f88b72df 55-57
+  s_80d514cd90eacb::t_098c7ea92537eb 75
+tests/test_settings.py
+  s_80d514cd90eacb::t_4232c78b111d58 1-105
+docs/cli.md
+  s_80d514cd90eacb::t_b9e58354e6bbec 5-8
+docs/fcitx5-frontend.md
+  s_80d514cd90eacb::t_a3691e20b91169 5-8
+README.en.md
+  s_80d514cd90eacb::t_98e972d257629e 16,165-167,175-178,195
+frontend/fcitx5/vibetype.h
+  s_80d514cd90eacb::t_94cfa6fae62008 50-53
+docs/vibetype-spec.md
+  s_80d514cd90eacb::t_d60969899da7c6 244
+  s_80d514cd90eacb::t_bd56cb7af1be68 229-243,245-246,395-396,434,455-457
+  s_80d514cd90eacb::t_424c403d6a9668 458
+docs/ibus-frontend.md
+  s_80d514cd90eacb::t_793fec7dce8b2b 3-6
+tests/test_text_preview.py
+  s_80d514cd90eacb::t_35858da358464d 1-86
+data/text-processing.json
+  s_80d514cd90eacb::t_140002b1f92264 3
+frontend/cli/vibetype_cli.py
+  s_80d514cd90eacb::t_11c0411e2d8d49 388,408-410
+  s_80d514cd90eacb::t_f28f553d768dab 27
+  s_80d514cd90eacb::t_8f2fef1164de37 411
+frontend/common/vibetype_settings.py
+  s_80d514cd90eacb::t_1bbedc43dfdaae 161-164
+  s_80d514cd90eacb::t_10e755caa6afda 173
+  s_80d514cd90eacb::t_7c0165d82ae5be 1-160,165-172,174-326
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c066fa3448b7face009ae1e1e7a69227da7c5086",
+  "prompts": {},
+  "sessions": {
+    "s_80d514cd90eacb": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a29b9c-eb36-702b-9895-2ae7aa0ddca7",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Albert Lv <altair.albert@gmail.com>"
+    }
+  }
+}
