@@ -1158,7 +1158,64 @@ void TestFindDataDir() {
 
 }  // anonymous namespace
 
+void TestReviewRegressions() {
+  std::printf("\n[27] Review regressions: protection, URL boundaries, English cleanup\n");
+  TextProcessor tp(TextProcessorConfig::Defaults());
+  Expect("filler deletion keeps shifted backtick content intact",
+         tp.ProcessFinal("嗯，`x，嗯，y`"), "`x，嗯，y`");
+  Expect("multiple filler deletions keep shifted code intact",
+         tp.ProcessFinal("嗯，嗯，`a，嗯，b`"), "`a，嗯，b`");
+  Expect("English filler passes keep code and its whitespace intact",
+         tp.ProcessFinal("um `uh,  um hello`"), "`uh,  um hello`");
+  Expect("CJK repeat passes keep shifted code intact",
+         tp.ProcessFinal("会议会议会议，`今天今天`"), "会议，`今天今天`");
+  Expect("URL ends at Chinese comma before editable prose",
+         tp.ProcessFinal("访问https://example.com，然后然后打开github。"),
+         "访问https://example.com，然后打开GitHub。");
+  Expect("Unicode IRI ends at Chinese sentence punctuation",
+         tp.ProcessFinal("访问https://例子.测试/路径。然后然后打开github。"),
+         "访问https://例子.测试/路径。然后打开GitHub。");
+  Expect("URL query keeps encoded punctuation",
+         tp.ProcessPartial("访问https://example.com/?q=%EF%BC%8C，继续"),
+         "访问https://example.com/?q=%EF%BC%8C，继续");
+  Expect("English filler consumes its comma",
+         tp.ProcessFinal("um, hello"), "hello");
+  Expect("mixed-case consecutive English fillers are removed",
+         tp.ProcessFinal("UH, um, hello"), "hello");
+  Expect("English triple repeats collapse fully",
+         tp.ProcessFinal("the the the cat"), "the cat");
+  Expect("English repeat keeps first capitalization",
+         tp.ProcessFinal("The the the cat"), "The cat");
+  Expect("repeat cleanup preserves spaces within code",
+         tp.ProcessFinal("the the cat `a  b`"), "the cat `a  b`");
+}
+
+void TestEmptyFillerEntries() {
+  std::printf("\n[28] Empty filler entries are ignored\n");
+  const std::string path = WriteTempFile(
+      R"({"filler_removal":{"chinese_fillers":["","嗯"],"english_fillers":["","um"]}})");
+  ExpectTrue("empty filler config written", !path.empty());
+  auto cfg = TextProcessorConfig::Load("", path);
+  ::unlink(path.c_str());
+  ExpectTrue("empty Chinese filler filtered when loading config",
+             cfg.filler.chinese_fillers == std::vector<std::string>{"嗯"});
+  ExpectTrue("empty English filler filtered when loading config",
+             cfg.filler.english_fillers == std::vector<std::string>{"um"});
+  Expect("loaded filler config still removes nonempty fillers",
+         TextProcessor(cfg).ProcessFinal("嗯，hello"), "hello");
+
+  cfg.filler.chinese_fillers = {""};
+  cfg.filler.english_fillers = {""};
+  Expect("empty programmatic filler entries terminate without deleting text",
+         TextProcessor(cfg).ProcessFinal("hello"), "hello");
+  cfg.filler.chinese_fillers = {"a`x"};
+  Expect("custom filler cannot overlap the beginning of protected code",
+         TextProcessor(cfg).ProcessFinal("a`x`"), "a`x`");
+}
+
 int main() {
+  TestReviewRegressions();
+  TestEmptyFillerEntries();
   std::printf("=== Vibetype TextProcessor Tests ===\n");
 
   TestNormalizationParity();

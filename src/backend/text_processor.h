@@ -17,8 +17,8 @@ struct FillerConfig {
 struct RepeatConfig {
   bool enabled = true;
   int min_phrase_chars = 2;  // minimum CJK chars for a phrase to be de-duped
-  // Allowlist: only these CJK 2-char phrases are de-duplicated.
-  // Populated by Defaults(); explicit empty array truly disables 2-char CJK de-dup.
+  // Allowlist: only these CJK phrases are de-duplicated, regardless of length.
+  // Populated by Defaults(); an explicit empty array disables CJK de-dup.
   std::vector<std::string> cjk_allowlist;
   // Allowlist: only these English words are de-duplicated (function words).
   // Populated by Defaults(); explicit empty array truly disables English de-dup.

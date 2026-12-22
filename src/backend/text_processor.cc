@@ -179,9 +179,18 @@ static size_t TryMatchUrl(const std::string& text, size_t pos) {
         const unsigned char c = static_cast<unsigned char>(text[j]);
         // ASCII space terminates URL
         if (IsAsciiSpace(text[j])) break;
-        // Multi-byte UTF-8: only part of URL if no unstripped ASCII sentence
-        // punctuation immediately precedes (i.e. we are still in the URL body).
-        if (c >= 0x80) { ++j; continue; }
+        // Unicode hosts and paths are allowed, but unescaped CJK sentence
+        // punctuation delimits surrounding prose. Literal punctuation in a URL
+        // must be percent-encoded to disambiguate it from the sentence.
+        if (c >= 0x80) {
+          const auto ch = DecodeUtf8(text.data() + j, text.size() - j);
+          if (ch.codepoint == 0x3002 || ch.codepoint == 0x3001 ||
+              ch.codepoint == 0xFF0C || ch.codepoint == 0xFF01 ||
+              ch.codepoint == 0xFF1F || ch.codepoint == 0xFF1B ||
+              ch.codepoint == 0xFF1A) break;
+          j += ch.byte_len;
+          continue;
+        }
         ++j;
       }
       // Strip trailing ASCII sentence punctuation that is unlikely part of URL.
@@ -752,99 +761,64 @@ static bool AtFillerBoundary(const std::string& text, size_t pos) {
   return IsAnyPunct(tok);
 }
 
-// Remove Chinese fillers (嗯、呃) at sentence start or after punctuation boundary.
-static std::string RemoveChineseFillers(const std::string& text,
-                                        const std::vector<std::string>& fillers,
-                                        const std::vector<ProtectedSpan>& spans) {
+// Erase only outside protected spans, keeping their byte offsets synchronized.
+static bool EraseUnprotected(std::string& text,
+                             std::vector<ProtectedSpan>& spans,
+                             size_t begin, size_t end) {
+  if (begin == end) return false;
+  for (const auto& span : spans) {
+    if (begin < span.end && end > span.begin) return false;
+  }
+  text.erase(begin, end - begin);
+  for (auto& span : spans) {
+    if (span.begin >= end) {
+      span.begin -= end - begin;
+      span.end -= end - begin;
+    }
+  }
+  return true;
+}
+
+// Both languages share boundary, comma and protection handling. English fillers
+// additionally require whole-word, case-insensitive matches.
+static std::string RemoveFillers(const std::string& text,
+                                 const std::vector<std::string>& fillers,
+                                 std::vector<ProtectedSpan> spans,
+                                 bool english) {
   std::string out = text;
   bool changed = true;
   while (changed) {
     changed = false;
     for (const auto& filler : fillers) {
+      // Defend against empty entries in programmatically constructed configs too.
+      if (filler.empty()) continue;
+      const std::string needle = english ? ToLower(filler) : filler;
+      std::string searchable = english ? ToLower(out) : out;
       size_t pos = 0;
-      std::string next = out;
-      while ((pos = next.find(filler, pos)) != std::string::npos) {
-        // Not in protected span
-        bool protected_here = false;
-        for (const auto& s : spans) {
-          if (pos >= s.begin && pos < s.end) { protected_here = true; break; }
+      while ((pos = searchable.find(needle, pos)) != std::string::npos) {
+        size_t end = pos + filler.size();
+        const bool word_end = !english || end == out.size() ||
+                              IsWordBoundary(out[end]);
+        if (!word_end || !AtFillerBoundary(out, pos)) {
+          pos = end;
+          continue;
         }
-        if (protected_here) { pos += filler.size(); continue; }
-
-        if (AtFillerBoundary(next, pos)) {
-          size_t end = pos + filler.size();
-          // Also eat a trailing comma (full-width or half-width) that belongs
-          // to the filler, e.g. "嗯，" or "嗯," at the start of an utterance.
-          // Full-width comma "，" is 3 bytes (UTF-8: E3 80 81... wait, actually
-          // "，" is U+FF0C = EF BC 8C).
-          // Check for fullwidth comma ， or enumeration comma 、
-          if (end + 3 <= next.size() &&
-              ((static_cast<unsigned char>(next[end]) == 0xEF &&
-                static_cast<unsigned char>(next[end+1]) == 0xBC &&
-                static_cast<unsigned char>(next[end+2]) == 0x8C) ||
-               (static_cast<unsigned char>(next[end]) == 0xE3 &&
-                static_cast<unsigned char>(next[end+1]) == 0x80 &&
-                static_cast<unsigned char>(next[end+2]) == 0x81))) {
-            end += 3;
-          } else if (end < next.size() && next[end] == ',') {
-            end += 1;
-          }
-          // Eat following ASCII spaces
-          while (end < next.size() && next[end] == ' ') ++end;
-          next = next.substr(0, pos) + next.substr(end);
+        if (out.compare(end, 3, "，") == 0 ||
+            out.compare(end, 3, "、") == 0) {
+          end += 3;
+        } else if (end < out.size() && out[end] == ',') {
+          ++end;
+        }
+        while (end < out.size() && out[end] == ' ') ++end;
+        if (EraseUnprotected(out, spans, pos, end)) {
           changed = true;
-          // Restart scan from same pos
+          searchable = english ? ToLower(out) : out;
+          // Scan the same position again after deletion.
         } else {
           pos += filler.size();
         }
       }
-      out = next;
     }
-  }
-  return out;
-}
-
-// Remove English fillers (um, uh) at sentence start or after punctuation.
-// Must match as whole words (not inside album, thunder etc.)
-static std::string RemoveEnglishFillers(const std::string& text,
-                                        const std::vector<std::string>& fillers,
-                                        const std::vector<ProtectedSpan>& spans) {
-  std::string out = text;
-  for (const auto& filler : fillers) {
-    const std::string flo = ToLower(filler);
-    std::string result;
-    size_t i = 0;
-    while (i < out.size()) {
-      // Case-insensitive match
-      if (i + flo.size() <= out.size() &&
-          ToLower(out.substr(i, flo.size())) == flo) {
-        // Check word boundary after
-        size_t end = i + flo.size();
-        bool word_end = (end >= out.size()) || IsWordBoundary(out[end]);
-        bool at_boundary = AtFillerBoundary(out, i);
-
-        // Not in protected span
-        bool in_span = false;
-        for (const auto& s : spans) {
-          if (i >= s.begin && i < s.end) { in_span = true; break; }
-        }
-
-        if (at_boundary && word_end && !in_span) {
-          // Skip filler and any following space
-          i = end;
-          while (i < out.size() && out[i] == ' ') ++i;
-          // Don't add to result; also handle start of string
-          // If result ends with ", " and we removed filler, trim trailing space
-          if (!result.empty() && result.back() == ' ') {
-            // keep the comma, remove trailing space if next token follows
-          }
-          continue;
-        }
-      }
-      result += out[i];
-      ++i;
-    }
-    out = result;
   }
   return out;
 }
@@ -864,9 +838,8 @@ static bool IsIntentionalReduplication(const std::string& phrase) {
   return false;
 }
 
-// Default CJK 2-char phrase allowlist: only these are de-duplicated.
-// These are common ASR false-repeats. Longer phrases (3+ chars) are always
-// eligible for de-dup since they are extremely unlikely to be intentional.
+// Default CJK phrase allowlist: only listed phrases are de-duplicated,
+// regardless of length. Avoid guessing whether other repetitions are intentional.
 static const std::vector<std::string> kDefaultCjkRepeatAllowlist = {
     "今天", "然后", "会议", "问题", "这个", "那个",
     "确认", "开始", "继续", "结束", "一下", "好的",
@@ -883,15 +856,15 @@ static const std::vector<std::string> kDefaultEnglishRepeatAllowlist = {
 };
 
 // Remove adjacent identical CJK phrases of >= min_chars codepoints.
-// For 2-char phrases, only allowlisted phrases are de-duplicated (high-precision).
-// For 3+ char phrases, all are eligible (very unlikely to be intentional).
+// All phrase lengths require an explicit allowlist entry.
 static std::string RemoveCjkPhraseRepeats(const std::string& text,
                                           int min_chars,
                                           const std::vector<std::string>& cjk_allowlist,
-                                          const std::vector<ProtectedSpan>& spans) {
+                                          const ProtectedSpanConfig& span_cfg) {
   std::string current = text;
   // Iterate until stable (each pass removes at most one set of repeats per position)
   for (int pass = 0; pass < 20; ++pass) {
+    const auto spans = FindProtectedSpansImpl(span_cfg, current);
     const auto tokens = Tokenize(current);
     const int n = static_cast<int>(tokens.size());
     std::string out;
@@ -1010,7 +983,9 @@ static std::string RemoveEnglishWordRepeats(const std::string& text,
   // Find adjacent identical words separated only by spaces
   std::vector<bool> removed(chunks.size(), false);
   for (size_t c = 0; c + 1 < chunks.size(); ++c) {
-    if (!chunks[c].is_word || removed[c]) continue;
+    // Even a removed word can lead the next comparison in a repeat run.
+    // All comparisons use original offsets, so protected spans remain valid.
+    if (!chunks[c].is_word) continue;
     // Find next word chunk, allowing only spaces in between
     size_t gap_start = c + 1;
     size_t next_word = std::string::npos;
@@ -1047,8 +1022,6 @@ static std::string RemoveEnglishWordRepeats(const std::string& text,
     removed[next_word] = true;
     // Also remove the spaces between c and next_word
     for (size_t d = gap_start; d < next_word; ++d) removed[d] = true;
-    // But keep one space after the first word if something follows
-    // (add it back after the first word)
   }
 
   // Rebuild
@@ -1057,21 +1030,9 @@ static std::string RemoveEnglishWordRepeats(const std::string& text,
     if (removed[c]) continue;
     out += chunks[c].text;
   }
-  // If a word was deduplicated and nothing precedes the next token, we may
-  // need to ensure one space. Let's just normalize multiple spaces to one.
-  // (Simple pass: collapse double-spaces)
-  std::string result;
-  bool last_space = false;
-  for (char ch : out) {
-    if (ch == ' ') {
-      if (!last_space) result += ch;
-      last_space = true;
-    } else {
-      result += ch;
-      last_space = false;
-    }
-  }
-  return TrimRight(result);
+  // Normalization already handled unprotected spaces. Do not collapse spaces
+  // globally: whitespace inside code and other protected spans is verbatim.
+  return out;
 }
 
 // ─── Self-repair removal ──────────────────────────────────────────────────────
@@ -1483,7 +1444,8 @@ static void ApplyTextProcessingJson(const xtils::Json& doc, TextProcessorConfig&
     // Key present (even if empty array): always replace
     target.clear();
     for (const auto& item : arr->as_array()) {
-      if (item.is_string()) target.push_back(item.as_string());
+      if (item.is_string() && !item.as_string().empty())
+        target.push_back(item.as_string());
     }
   };
   ApplyStringArray("filler_removal", "chinese_fillers", cfg.filler.chinese_fillers);
@@ -1668,15 +1630,14 @@ std::string TextProcessor::ProcessFinal(const std::string& text) const {
 
   if (cfg_.filler.enabled) {
     const auto spans1 = FindProtectedSpansImpl(cfg_.protected_spans, result);
-    result = RemoveChineseFillers(result, cfg_.filler.chinese_fillers, spans1);
+    result = RemoveFillers(result, cfg_.filler.chinese_fillers, spans1, false);
     const auto spans1b = FindProtectedSpansImpl(cfg_.protected_spans, result);
-    result = RemoveEnglishFillers(result, cfg_.filler.english_fillers, spans1b);
+    result = RemoveFillers(result, cfg_.filler.english_fillers, spans1b, true);
   }
 
   if (cfg_.repeat.enabled) {
-    const auto spans2 = FindProtectedSpansImpl(cfg_.protected_spans, result);
     result = RemoveCjkPhraseRepeats(result, cfg_.repeat.min_phrase_chars,
-                                    cfg_.repeat.cjk_allowlist, spans2);
+                                    cfg_.repeat.cjk_allowlist, cfg_.protected_spans);
     const auto spans2b = FindProtectedSpansImpl(cfg_.protected_spans, result);
     result = RemoveEnglishWordRepeats(result, cfg_.repeat.english_allowlist, spans2b);
   }

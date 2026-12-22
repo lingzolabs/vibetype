@@ -389,7 +389,7 @@ Notification params:
 
 | 类型 | 示例 | 说明 |
 |------|------|------|
-| URL | `https://github.com/user/repo` | http/https/ftp 开头，支持 Unicode IRI，遇空格或外部句末标点停止 |
+| URL | `https://github.com/user/repo` | http/https/ftp 开头，支持 Unicode IRI，遇空格或中文标点（`。，、！？；：`）停止，尾随 ASCII 句末标点不纳入保护；URL 内的中文标点需百分号编码 |
 | 邮箱 | `user@example.com` | word@domain.tld 格式 |
 | 绝对路径 | `/etc/vibetype/config.json` | `/` 开头 |
 | 家目录路径 | `~/.config/vibetype/` | `~/` 开头 |
@@ -427,7 +427,9 @@ Notification params:
 }
 ```
 
-显式空数组会清空对应用户层能力，例如 `"aliases": []` 关闭全部内置 alias；也可使用各 section 的 `enabled: false` 总体关闭。
+显式空数组会清空对应用户层能力，例如 `"aliases": []` 关闭全部内置 alias；也可使用各 section 的 `enabled: false` 总体关闭。填充词及去重白名单中的空字符串会被忽略。
+
+填充词清理会一并删除紧随其后的逗号及空格（如 `um, hello → hello`），但不会跨越受保护片段；连续的白名单英文重复词会保留首次出现的大小写（如 `The the the cat → The cat`）。
 
 ### 10.5 Extension Point
 
