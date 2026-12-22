@@ -1,0 +1,27 @@
+tests/test_text_processor.cc
+  s_80d514cd90eacb::t_ed08104a90f63b 1161-1192,1217
+  s_80d514cd90eacb::t_3968f31c16cca8 1193-1215,1218
+docs/vibetype-spec.md
+  s_80d514cd90eacb::t_b6737e0c06019f 392,430-432
+src/backend/text_processor.cc
+  s_80d514cd90eacb::t_62152711f6b6a5 182-193,764-787,793-796,798-804,806-813,815-816,841-842,859,863,867,986-988,1033-1035,1633,1635,1640
+  s_80d514cd90eacb::t_321be573f6b073 1447-1448
+src/backend/text_processor.h
+  s_80d514cd90eacb::t_3b7f5ffa534812 20-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9be48f2178cbf2e44e9bd09718507c58ce7a0686",
+  "prompts": {},
+  "sessions": {
+    "s_80d514cd90eacb": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a29b9c-eb36-702b-9895-2ae7aa0ddca7",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Albert Lv <altair.albert@gmail.com>"
+    }
+  }
+}
