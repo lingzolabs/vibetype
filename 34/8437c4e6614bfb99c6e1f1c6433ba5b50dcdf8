@@ -1,0 +1,33 @@
+docs/install.md
+  s_80d514cd90eacb::t_774aaffd58e817 3,5,9-10,13-25,29,36,39-41,43-45,47-49,52,55-56,58,61,64-67,70,72-74,91,97,99,107,109-112
+README.en.md
+  s_80d514cd90eacb::t_b526d4e7a26cb3 15,27,29,111,154,210-211
+docs/vibetype-spec.md
+  s_80d514cd90eacb::t_863cf4da53470f 14,24,323-324,471-472,474
+tests/test_text_processor.cc
+  s_80d514cd90eacb::t_b23f88eb650772 1174,1176-1181,1279-1280,1282,1318
+  s_80d514cd90eacb::t_4f534633307dce 492,501,506,511,522,610,613,750,755,781,784,806,811,842,845,868,882,895,910,926,929,988,991,1087,1090
+  s_80d514cd90eacb::t_9c6619f6ffd1d2 101,106,114,790
+README.md
+  s_80d514cd90eacb::t_55363cdd31bac4 15-16,27,29,110,153,209-210
+docs/cli.md
+  s_80d514cd90eacb::t_0b5994ffb28022 93,99,105,110-111,117-119
+src/backend/text_processor.cc
+  s_80d514cd90eacb::t_128dff7854de2a 595,600,671
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "348437c4e6614bfb99c6e1f1c6433ba5b50dcdf8",
+  "prompts": {},
+  "sessions": {
+    "s_80d514cd90eacb": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a29b9c-eb36-702b-9895-2ae7aa0ddca7",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Albert Lv <altair.albert@gmail.com>"
+    }
+  }
+}
