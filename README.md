@@ -12,8 +12,8 @@ Vibetype 是一个面向 Linux 的语音输入法项目，核心目标是：**�
 - **无 GPU 依赖**：基于 `ggml` / `llama.cpp` 组件做 CPU 推理。
 - **速度快，准确率好**：SenseVoiceSmall GGUF benchmark 参考数据约 **20× real-time** CPU 推理，Q8 runtime 普通话 **8.17% CER**。
 - **多语言混合识别**：支持中文、英文、粤语、日语、韩语。
-- **适合中英混说**：后端会统一做标点清理和确定性文本后处理；含中日韩文字时优先使用全角标点，纯英文等场景使用半角标点。
-- **可选文本增强**：不依赖 LLM，默认关闭，可通过共用设置界面启用填充词清理、白名单去重、明确改口修复及术语纠正；URL/邮箱/路径/代码保护始终默认启用。
+- **适合中英混说**：后端统一做标点规范化；含中文或日文时使用全角标点，纯英文、韩文使用半角标点。文本增强按需启用。
+- **可选文本增强**：不依赖 LLM，默认关闭，可通过共用设置界面启用填充词清理、白名单去重、明确改口修复及术语纠正；URL/邮箱/路径/代码保护默认启用，不受增强总开关影响。
 - **后端与前端解耦**：后端通过 Unix Socket + JSON-RPC 对外服务，使用 `xtils::IpcServer` 实现。
 - **拆分包**：
   - `vibetype`：后端 + CLI + 共享 Python 代码 + systemd user service。
@@ -24,9 +24,9 @@ Vibetype 是一个面向 Linux 的语音输入法项目，核心目标是：**�
 
 | 前端 | 状态 | 说明 |
 | --- | --- | --- |
-| CLI | 可用 | ALSA 录音、可选声卡、按键触发、剪贴板粘贴输出。 |
+| CLI | 可用 | ALSA 录音、可选声卡、按键触发，复制结果后手动粘贴。 |
 | IBus | 可用 | 只提交最终识别文本，partial 仅用于状态/预编辑展示。 |
-| Fcitx5 | 可用 | C++ addon + Python helper 前端，只提交最终识别文本。 |
+| Fcitx5 | 可用 | 原生 C++ addon 直接连接后端，只提交最终识别文本。 |
 
 ## RTF 和准确率参考
 
@@ -107,7 +107,7 @@ vibetype-fcitx5-*.rpm
 安装一个 tar 包变体：
 
 ```bash
-sudo tar -C / -xzf build/vibetype-*.tar.gz
+sudo tar -C / -xzf build/vibetype-[0-9]*.tar.gz
 systemctl --user daemon-reload
 systemctl --user enable --now vibetype-backend.service
 ```
@@ -150,7 +150,7 @@ vibetype-cli --audio-device plughw:1,0 --input-method auto
 vibetype-cli --hold-key F12 --audio-device default --input-method auto
 ```
 
-`auto` 会先把识别结果写入剪贴板，再尝试自动发送 Ctrl+V 粘贴。这样避免用按键模拟逐字输入多语言文本，更适合中文、日文、韩文等场景。
+`auto` 会把识别结果写入剪贴板，请在目标应用手动粘贴；剪贴板工具不可用时输出到终端。不模拟逐字按键，也不自动发送 Ctrl+V。
 
 ## 文本处理
 
@@ -206,7 +206,8 @@ Vibetype 后端内置确定性文本处理流水线，不依赖 LLM，保证 CLI
 - IBus：[`docs/ibus-frontend.md`](docs/ibus-frontend.md)
 - 安装：[`docs/install.md`](docs/install.md)
 - 规格：[`docs/vibetype-spec.md`](docs/vibetype-spec.md)
-- Fcitx5 状态：[`docs/fcitx5-frontend.md`](docs/fcitx5-frontend.md)
+- Fcitx5：[`docs/fcitx5-frontend.md`](docs/fcitx5-frontend.md)
+- 共用设置：[`docs/settings.md`](docs/settings.md)
 
 ## License
 

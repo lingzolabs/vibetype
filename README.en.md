@@ -12,7 +12,7 @@ Vibetype is a Linux voice input method focused on **local, offline ASR**. It run
 - **No GPU dependency**: CPU inference via `ggml` / `llama.cpp` components.
 - **Fast and accurate**: SenseVoiceSmall GGUF benchmark references report about **20× real-time** CPU inference and **8.17% Mandarin CER** for the Q8 runtime.
 - **Multilingual mixed recognition**: Chinese, English, Cantonese, Japanese, and Korean.
-- **Good for mixed Chinese/English speech**: punctuation normalization prefers full-width punctuation when CJK text is present, and half-width punctuation otherwise.
+- **Good for mixed Chinese/English speech**: punctuation normalization uses full-width punctuation when Chinese or Japanese is present; English and Korean use half-width punctuation.
 - **Opt-in text enhancements**: no LLM dependency; filler cleanup, allowlisted deduplication, explicit self-repair, and alias correction are disabled by default behind a master switch. URL/email/path/code protection remains enabled by default.
 - **Frontend-agnostic backend**: JSON-RPC over Unix socket, built with `xtils::IpcServer`.
 - **Package split**:
@@ -24,9 +24,9 @@ Vibetype is a Linux voice input method focused on **local, offline ASR**. It run
 
 | Frontend | Status | Notes |
 | --- | --- | --- |
-| CLI | Available | ALSA capture, selectable sound card, push-to-talk key mode, clipboard paste delivery. |
+| CLI | Available | ALSA capture, selectable sound card, push-to-talk key mode, clipboard delivery for manual paste. |
 | IBus | Available | Commits only final text; partial text is status/preedit style display. |
-| Fcitx5 | Available | C++ addon + Python helper frontend; commits only final text. |
+| Fcitx5 | Available | Native C++ addon connects directly to the backend; commits only final text. |
 
 ## Performance and accuracy references
 
@@ -108,7 +108,7 @@ package and includes its own backend/runtime files.
 Install one tar package variant:
 
 ```bash
-sudo tar -C / -xzf build/vibetype-*.tar.gz
+sudo tar -C / -xzf build/vibetype-[0-9]*.tar.gz
 systemctl --user daemon-reload
 systemctl --user enable --now vibetype-backend.service
 ```
@@ -151,7 +151,7 @@ Push-to-talk style: each press/release pair is one independent recognition resul
 vibetype-cli --hold-key F12 --audio-device default --input-method auto
 ```
 
-`auto` copies recognized text to the clipboard and tries to paste with Ctrl+V. This avoids character-by-character key simulation for multilingual text.
+`auto` copies recognized text to the clipboard for manual paste, falling back to stdout when clipboard tools are unavailable. It neither types characters nor sends Ctrl+V automatically.
 
 ## Text processing
 
@@ -207,7 +207,8 @@ Notifications:
 - IBus: [`docs/ibus-frontend.md`](docs/ibus-frontend.md)
 - Install: [`docs/install.md`](docs/install.md)
 - Spec: [`docs/vibetype-spec.md`](docs/vibetype-spec.md)
-- Fcitx5 status: [`docs/fcitx5-frontend.md`](docs/fcitx5-frontend.md)
+- Fcitx5: [`docs/fcitx5-frontend.md`](docs/fcitx5-frontend.md)
+- Shared settings: [`docs/settings.md`](docs/settings.md)
 
 ## License
 

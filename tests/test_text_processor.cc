@@ -98,12 +98,12 @@ void TestNormalizationParity() {
 
 // ─── 1b. CJK spacing parity with master NormalizeTranscriptText ─────────────
 //
-// These cases confirm exact parity with master's NormalizeTranscriptText:
+// These cases confirm exact parity with the original backend's NormalizeTranscriptText:
 // in CJK text (contains ideograph/kana), spaces between a CJK character and
 // an ASCII character are dropped, exactly as master does.
 // Hangul-only text is treated as non-CJK (spaces preserved).
 // Protected spans preserve their internal bytes; the surrounding spacing and
-// punctuation follow master's rules unchanged.
+// punctuation follow the original backend's rules unchanged.
 
 void TestCjkSpacingParity() {
   std::printf("\n[1b] CJK spacing parity with master NormalizeTranscriptText\n");
@@ -111,7 +111,7 @@ void TestCjkSpacingParity() {
   cfg.enabled = true;
   TextProcessor tp(cfg);
 
-  // CJK + space + URL: space between CJK and ASCII is dropped (master parity)
+  // CJK + space + URL: space between CJK and ASCII is dropped (legacy behavior)
   Expect("CJK before URL: space dropped",
          tp.ProcessPartial("请访问 https://www.github.com/user/repo 了解详情"),
          "请访问https://www.github.com/user/repo了解详情");
@@ -489,7 +489,7 @@ void TestRepeatRemoval() {
          tp.ProcessFinal("我们看看再说"),
          "我们看看再说");
 
-  // Task 7: 研究研究、讨论讨论 must NOT be de-duped
+  // 研究研究、讨论讨论 must NOT be de-duped
   Expect("研究研究 NOT de-duped (intentional)",
          tp.ProcessFinal("我们研究研究这个问题"),
          "我们研究研究这个问题");
@@ -498,17 +498,17 @@ void TestRepeatRemoval() {
          tp.ProcessFinal("大家讨论讨论方案"),
          "大家讨论讨论方案");
 
-  // Task 7: very very must NOT be de-duped (non-function English)
+  // very very must NOT be de-duped (non-function English)
   Expect("very very NOT de-duped",
          tp.ProcessFinal("it was very very good"),
          "it was very very good");
 
-  // Task 2: 非常重要 is a 4-char phrase; NOT in allowlist, so must NOT be de-duped
+  // 非常重要 is a 4-char phrase; NOT in allowlist, so must NOT be de-duped
   Expect("非常重要非常重要 NOT de-duped (not in cjk_allowlist)",
          tp.ProcessFinal("非常重要非常重要"),
          "非常重要非常重要");
 
-  // Task 2: empty cjk_allowlist -> 2-char CJK de-dup fully disabled
+  // empty cjk_allowlist -> 2-char CJK de-dup fully disabled
   {
     auto cfg2 = TextProcessorConfig::Defaults();
     cfg2.repeat.cjk_allowlist.clear();
@@ -519,7 +519,7 @@ void TestRepeatRemoval() {
            "今天今天开会");
   }
 
-  // Task 2: custom cjk_allowlist -> only listed phrase de-duped
+  // custom cjk_allowlist -> only listed phrase de-duped
   {
     auto cfg3 = TextProcessorConfig::Defaults();
     cfg3.repeat.cjk_allowlist = {"开会"};
@@ -607,10 +607,10 @@ void TestAliasCorrection() {
          "push to github");
 }
 
-// ─── 12b. Task 6: Conservative alias — no over-broad CJK aliases ─────────────
+// ─── 12b. Conservative alias — no over-broad CJK aliases ─────────────
 
 void TestConservativeAlias() {
-  std::printf("\n[12b] Task 6: 语音输入法 and VoiceType NOT aliased to Vibetype\n");
+  std::printf("\n[12b] 语音输入法 and VoiceType NOT aliased to Vibetype\n");
   auto cfg = TextProcessorConfig::Defaults();
   cfg.enabled = true;
   TextProcessor tp(cfg);
@@ -747,12 +747,12 @@ void TestMultilingual() {
          "升級到版本2.0.1先");
 }
 
-// ─── 18. BLOCKER-1: ApplyAliases must not corrupt CLI options ────────────────
+// ─── 18. ApplyAliases must not corrupt CLI options ────────────────
 // ProcessFinal reuses original spans after text is mutated; alias must check
 // freshly computed spans on the current result string.
 
 void TestAliasNotCorruptingCliOption() {
-  std::printf("\n[18] Alias must not modify CLI options (BLOCKER-1)\n");
+  std::printf("\n[18] Alias must not modify CLI options\n");
   auto cfg = TextProcessorConfig::Defaults();
   cfg.enabled = true;
   TextProcessor tp(cfg);
@@ -778,16 +778,16 @@ void TestAliasNotCorruptingCliOption() {
          "push to GitHub");
 }
 
-// ─── 19. BLOCKER-2: Unicode IRI / path in URL ────────────────────────────────
+// ─── 19. Unicode IRI / path in URL ────────────────────────────────
 
 void TestUnicodeIriProtection() {
-  std::printf("\n[19] Unicode IRI / path protection (BLOCKER-2)\n");
+  std::printf("\n[19] Unicode IRI / path protection\n");
   auto cfg = TextProcessorConfig::Defaults();
   cfg.enabled = true;
   TextProcessor tp(cfg);
 
   // Full Unicode IRI: IDN host + Unicode path — must be protected verbatim;
-  // space between CJK and URL is dropped (master parity)
+  // space between CJK and URL is dropped (legacy behavior)
   Expect("Unicode IRI with IDN host preserved",
          tp.ProcessFinal("访问 https://例子.测试/路径"),
          "访问https://例子.测试/路径");
@@ -803,12 +803,12 @@ void TestUnicodeIriProtection() {
          "详见https://example.com，谢谢");
 }
 
-// ─── 20. BLOCKER-3: Config layering reads text-processing.json switches ───────
+// ─── 20. Config layering reads text-processing.json switches ───────
 // Load(data_dir) must read ALL public switches from data/text-processing.json,
 // then merge user overrides on top.
 
 void TestConfigLayering() {
-  std::printf("\n[20] Config layering from data/text-processing.json (BLOCKER-3)\n");
+  std::printf("\n[20] Config layering from data/text-processing.json\n");
 
   // Load with the project data/ directory (relative path works in test cwd = build/)
   // We pass the absolute source data dir so it works regardless of cwd.
@@ -839,10 +839,10 @@ void TestConfigLayering() {
   }
 }
 
-// ─── 20b. Task 9: Invalid JSON fallback, empty array, user alias override ─────
+// ─── 20b. Invalid JSON fallback, empty array, user alias override ─────
 
 void TestConfigEdgeCases() {
-  std::printf("\n[20b] Task 9: invalid JSON, empty array, user alias override\n");
+  std::printf("\n[20b] invalid JSON, empty array, user alias override\n");
   const std::string data_dir = DATA_DIR;
 
   // Invalid JSON → must fall back to defaults, not partially apply
@@ -865,7 +865,7 @@ void TestConfigEdgeCases() {
     std::remove(tmp.c_str());
   }
 
-  // Task 3: user aliases key absent -> builtin preserved
+  // user aliases key absent -> builtin preserved
   {
     const std::string tmp = WriteTempFile(
         R"({"filler_removal":{"enabled":true}})");
@@ -879,7 +879,7 @@ void TestConfigEdgeCases() {
     std::remove(tmp.c_str());
   }
 
-  // Task 3: explicit aliases:[] clears all entries
+  // explicit aliases:[] clears all entries
   {
     const std::string tmp = WriteTempFile(R"({"aliases":[]})");
     auto cfg = TextProcessorConfig::Load(data_dir, tmp);
@@ -892,7 +892,7 @@ void TestConfigEdgeCases() {
     std::remove(tmp.c_str());
   }
 
-  // Task 3: conflict - user canonical wins over builtin for same alias string
+  // conflict - user canonical wins over builtin for same alias string
   {
     // User defines "github" -> "MyGitHub"; builtin has "github" -> "GitHub".
     // User entry must win (deduplicated, first entry keeps).
@@ -907,7 +907,7 @@ void TestConfigEdgeCases() {
     std::remove(tmp.c_str());
   }
 
-  // Task 3: user alias overrides builtin
+  // user alias overrides builtin
   {
     // User provides a different alias for "GitHub" → their entry takes precedence
     const std::string tmp = WriteTempFile(
@@ -923,10 +923,10 @@ void TestConfigEdgeCases() {
   }
 }
 
-// ─── 20c. Task 4: invalid builtin JSON → LogW + fallback ──────────────────
+// ─── 20c. invalid builtin JSON → LogW + fallback ──────────────────
 
 void TestBuiltinInvalidJson() {
-  std::printf("\n[20c] Task 4: invalid builtin JSON fallback (no crash, defaults intact)\n");
+  std::printf("\n[20c] invalid builtin JSON fallback (no crash, defaults intact)\n");
   const std::string data_dir = DATA_DIR;
 
   char tmp_dir[] = "/tmp/vt-test-XXXXXX";
@@ -985,10 +985,10 @@ void TestBuiltinInvalidJson() {
   }
 }
 
-// ─── 21. BLOCKER-5: Filler + URL — no residual comma; v-prefix version ────────
+// ─── 21. Filler + URL — no residual comma; v-prefix version ────────
 
 void TestFillerBeforeUrl() {
-  std::printf("\n[21] Filler before URL / v-prefix version (BLOCKER-5)\n");
+  std::printf("\n[21] Filler before URL / v-prefix version\n");
   auto cfg = TextProcessorConfig::Defaults();
   cfg.enabled = true;
   TextProcessor tp(cfg);
@@ -1084,10 +1084,10 @@ void TestProtectedSpanAdjacentPunct() {
          "run --github-token mytoken");
 }
 
-// ─── 23b. Task 8: URL adjacent sentence-end punctuation ──────────────────────
+// ─── 23b. URL adjacent sentence-end punctuation ──────────────────────
 
 void TestUrlAdjacentPunct() {
-  std::printf("\n[23b] Task 8: URL adjacent sentence-end punctuation\n");
+  std::printf("\n[23b] URL adjacent sentence-end punctuation\n");
   auto cfg = TextProcessorConfig::Defaults();
   cfg.enabled = true;
   TextProcessor tp(cfg);
@@ -1171,26 +1171,15 @@ void TestNoOverAggression() {
          "self-contained module");
 }
 
-// ─── 26. Task 5: FindDataDir from arbitrary cwd ──────────────────────────────
+// ─── 26. Builtin data loading ──────────────────────────────────────────────
 
-void TestFindDataDir() {
-  std::printf("\n[26] Task 5: FindDataDir (VIBETYPE_DATA_DIR env, install, source)\n");
-  const std::string data_dir = DATA_DIR;
-
-  // Simulate VIBETYPE_DATA_DIR override
-  ::setenv("VIBETYPE_DATA_DIR", data_dir.c_str(), 1);
-  auto cfg = TextProcessorConfig::Load("", "/nonexistent/no-user.json");
-  // When env is set, Load() with empty builtin_data_dir should still use env
-  // (this is handled in main.cc; here we test Load(data_dir) directly)
-  ExpectTrue("Load(DATA_DIR) loads aliases", !cfg.alias.entries.empty());
-  ::unsetenv("VIBETYPE_DATA_DIR");
-
-  // Directly passing data_dir works regardless of cwd
-  auto cfg2 = TextProcessorConfig::Load(data_dir, "/nonexistent/x");
-  ExpectTrue("Load with absolute data_dir loads aliases", !cfg2.alias.entries.empty());
+void TestBuiltinDataLoading() {
+  // Directory discovery belongs to the backend; this unit tests the loader.
+  const auto cfg = TextProcessorConfig::Load(DATA_DIR, "/dev/null");
+  std::printf("\n[26] Builtin data loading\n");
+  ExpectTrue("builtin data provides aliases", !cfg.alias.entries.empty());
+  ExpectTrue("builtin data keeps enhancements opt-in", !cfg.enabled);
 }
-
-}  // anonymous namespace
 
 void TestReviewRegressions() {
   std::printf("\n[27] Review regressions: protection, URL boundaries, English cleanup\n");
@@ -1287,12 +1276,14 @@ void TestPreviewOverrides() {
              oversized && oversized->repeat.min_phrase_chars == 2);
 }
 
+}  // anonymous namespace
+
 int main() {
+  std::printf("=== Vibetype TextProcessor Tests ===\n");
   TestPreviewOverrides();
   TestOptInEnhancements();
   TestReviewRegressions();
   TestEmptyFillerEntries();
-  std::printf("=== Vibetype TextProcessor Tests ===\n");
 
   TestNormalizationParity();
   TestCjkSpacingParity();
@@ -1324,7 +1315,7 @@ int main() {
   TestUrlAdjacentPunct();
   TestAliasNotInAllProtected();
   TestNoOverAggression();
-  TestFindDataDir();
+  TestBuiltinDataLoading();
 
   std::printf("\n=== Results: %d passed, %d failed ===\n", g_pass, g_fail);
   return g_fail > 0 ? 1 : 0;

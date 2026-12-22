@@ -592,12 +592,12 @@ static std::string TrimRight(std::string s) {
 
 // ─── Core normalization ───────────────────────────────────────────────────────
 //
-// LegacyCoreNormalize is a verbatim port of master's NormalizeTranscriptText.
+// LegacyCoreNormalize is based on the backend's original NormalizeTranscriptText.
 // It applies punctuation normalization and spacing with the original algorithm.
 // cjk_text must be determined by the caller (from the original input text so
 // that CJK chars in protected spans are counted correctly).
 //
-// Spacing rule (exact master parity):
+// Spacing rule (legacy spacing parity):
 //   pending_space is committed only when: !cjk_text OR
 //     (current_token.codepoint < 0x80 AND last_output_byte < 0x80)
 //
@@ -668,7 +668,7 @@ static std::string LegacyCoreNormalize(const std::string& text, bool cjk_text) {
   return TrimRight(std::move(out));
 }
 
-// NormalizeWithProtection: apply LegacyCoreNormalize (exact master parity) while
+// NormalizeWithProtection: apply LegacyCoreNormalize (legacy spacing parity) while
 // preserving the byte content of protected spans verbatim.
 //
 // Algorithm:

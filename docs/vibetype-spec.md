@@ -11,7 +11,7 @@ Vibetype 是一个 Linux 语音输入法：前端负责触发录音、采集与�
 - 前端：IBus + Python（MVP 基线）；当前仓库额外提供 Fcitx5 前端实现。
 - 后端：C++17 + xtils，作为独立 daemon。
 - IPC：xtils IPC / JSON-RPC 2.0 over Unix domain socket。
-- 录音：前端使用 ALSA 默认输入设备。
+- 录音：前端通过 ALSA 采集音频，可配置设备名，默认 `default`。
 - 音频格式：16 kHz, mono, PCM16 WAV。
 - 触发键：默认 F12，可配置。
 - 长录音：前端分段保存为 WAV segment，后端逐段 ASR。
@@ -21,7 +21,7 @@ Vibetype 是一个 Linux 语音输入法：前端负责触发录音、采集与�
 ### 2.2 非目标
 
 - MVP 基线设计不依赖 Fcitx5 前端；后端协议必须可被 Fcitx5 复用。当前仓库已提供 Fcitx5 前端实现。
-- MVP 不实现输入设备选择；配置界面预留设备选择入口。
+- 音频设备通过 ALSA 设备名配置；不实现独立混音器或设备管理服务。
 - MVP 不实现流式音频传输；前端通过 WAV 文件路径提交 segment。
 - MVP 不实现 partial commit。
 - MVP 不实现完整文本润色；但后端 final 阶段预留润色插入点。
@@ -320,9 +320,8 @@ Notification params:
 
 ### 9.2 Audio Capture
 
-- MVP 使用 ALSA 默认输入设备。
-- 当前阶段不让用户选择输入设备。
-- 配置界面预留输入设备选择入口，后续实现。
+- 使用 ALSA `arecord` 采集，默认设备名 `default`。
+- CLI 通过 `--audio-device` 选择设备；IBus / Fcitx5 在前端设置中配置 ALSA 设备名。
 - 输出必须为：16 kHz, mono, PCM16 WAV。
 - Segment 文件存放建议：`${XDG_RUNTIME_DIR}/vibetype/<session_id>/segment-NNN.wav`。
 
@@ -469,10 +468,11 @@ MVP 配置：
 - trigger key，默认 `F12`。
 - segment max duration，建议默认 20-30 秒。
 - backend socket path。
+- ALSA audio device，默认 `default`。
+- 共用文本增强设置，默认关闭，详见 §10.4 和 `docs/settings.md`。
 
-预留配置：
+预留功能：
 
-- input device selection。
 - recording test UI。
 
 ### 11.2 Backend Config

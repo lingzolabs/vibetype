@@ -90,36 +90,30 @@ If the default scan cannot read input devices, specify the keyboard event device
 
 Notes:
 
-- `--hold-key` uses Linux evdev and may require the user to be in the `input` group or to run with sufficient permissions.
+- `--key-backend auto` tries terminal key handling first, then evdev. Explicit `--key-backend evdev` needs permission to read the keyboard event device (for example via the `input` group).
 - Supported names include `F12`, `KEY_F12`, `SPACE`, `RIGHTCTRL`, `LEFTCTRL`, or a numeric evdev key code such as `88`.
 - Each press/release pair is a separate backend session; results are not accumulated across presses.
 
 ## Deliver final text
 
-Use clipboard delivery by default. This is safer for multilingual text than typing the text through key-simulation tools. `auto` copies the final text to the clipboard and then tries to press Ctrl+V automatically.
+The default `auto` method copies final text to the clipboard for manual paste. It does not simulate typing or send Ctrl+V automatically.
 
 ```bash
 vibetype-cli --input-method auto
 ```
 
-Selection order:
-
-1. Copy text to clipboard via `wl-copy` on Wayland or `xclip` on X11
-2. Try to paste by sending Ctrl+V (`xdotool`/`ydotool` only send the hotkey, not the multilingual text)
-3. If auto-paste is unavailable, leave text in clipboard and ask you to paste manually
-4. `stdout` fallback if clipboard is unavailable
+Clipboard selection tries `wl-copy` first, then `xclip`. If neither can copy the text, output falls back to stdout.
 
 Use an explicit method when needed:
 
 ```bash
-vibetype-cli --input-method paste      # copy, then try Ctrl+V
-vibetype-cli --input-method clipboard  # copy only
+vibetype-cli --input-method auto       # clipboard, or stdout fallback
+vibetype-cli --input-method clipboard  # clipboard, or stdout fallback with a warning
 vibetype-cli --input-method stdout
 ```
 
 Notes:
 
-- `auto`/`paste` never type the multilingual text character by character; text goes through the clipboard.
-- Auto-paste depends on the desktop allowing a helper to send Ctrl+V. If blocked, paste manually with Ctrl+V.
-- `clipboard` only copies the final text.
-- `stdout` is always safe for debugging.
+- With `auto` / `clipboard`, paste in the target application manually (for example with Ctrl+V).
+- `paste` is not a supported `--input-method` value.
+- `stdout` avoids clipboard dependencies and is suitable for deterministic tests.
